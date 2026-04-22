@@ -1,0 +1,67 @@
+{
+  "best_model": "Random Forest",
+  "dataset_rows": 768,
+  "dataset_features": 8,
+  "feature_names": [
+    "Pregnancies",
+    "Glucose",
+    "BloodPressure",
+    "SkinThickness",
+    "Insulin",
+    "BMI",
+    "DiabetesPedigreeFunction",
+    "Age"
+  ],
+  "test_accuracy": 0.7727272727272727,
+  "test_precision": 0.754638124362895,
+  "test_recall": 0.7312962962962963,
+  "test_f1": 0.7395002658160553,
+  "cv_mean": 0.7682115270350565,
+  "cv_std": 0.02257806790011688,
+  "target_classes": [
+    "Non-Diabetic (0)",
+    "Diabetic (1)"
+  ],
+  "all_models": {
+    "Random Forest": {
+      "accuracy": 0.7727272727272727,
+      "precision": 0.754638124362895,
+      "recall": 0.7312962962962963,
+      "f1": 0.7395002658160553,
+      "cv_mean": 0.7682115270350565,
+      "cv_std": 0.02257806790011688
+    },
+    "Gradient Boosting": {
+      "accuracy": 0.7532467532467533,
+      "precision": 0.729559748427673,
+      "recall": 0.7162962962962962,
+      "f1": 0.7214924804873406,
+      "cv_mean": 0.7616840675664205,
+      "cv_std": 0.01774815253206211
+    },
+    "Logistic Regression": {
+      "accuracy": 0.7337662337662337,
+      "precision": 0.7136752136752136,
+      "recall": 0.7268518518518519,
+      "f1": 0.7174564818543876,
+      "cv_mean": 0.7408029878618114,
+      "cv_std": 0.03991268805698153
+    },
+    "Decision Tree": {
+      "accuracy": 0.7077922077922078,
+      "precision": 0.6761994552692228,
+      "recall": 0.6557407407407407,
+      "f1": 0.6614061660233547,
+      "cv_mean": 0.6964858670741024,
+      "cv_std": 0.05031660659585288
+    },
+    "K-Nearest Neighbors": {
+      "accuracy": 0.7012987012987013,
+      "precision": 0.6690251572327044,
+      "recall": 0.6592592592592592,
+      "f1": 0.6628593184846754,
+      "cv_mean": 0.7291316526610645,
+      "cv_std": 0.024212473982626926
+    }
+  }
+}

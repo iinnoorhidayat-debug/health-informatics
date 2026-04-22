@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CardioAI — Heart Attack Risk Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink:        #1A0A0A;
+      --ink-soft:   #4A2C2C;
+      --ink-muted:  #8A6060;
+      --surface:    #FDF5F5;
+      --card:       #FFFFFF;
+      --border:     #F0DEDE;
+      --accent:     #C62828;
+      --accent-2:   #E91E63;
+      --accent-3:   #FF8F00;
+      --accent-4:   #2E7D32;
+      --risk-safe:  #4CAF50;
+      --risk-high:  #C62828;
+      --r: 16px;
+      --shadow-sm: 0 2px 8px rgba(198,40,40,.07);
+      --shadow-md: 0 8px 32px rgba(198,40,40,.11);
+      --shadow-lg: 0 24px 64px rgba(198,40,40,.16);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--ink); min-height: 100vh; overflow-x: hidden; }
+    .bg-mesh { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: radial-gradient(ellipse 80% 60% at 10% 0%, rgba(198,40,40,.07) 0%, transparent 60%),
+                  radial-gradient(ellipse 60% 50% at 95% 10%, rgba(233,30,99,.05) 0%, transparent 55%),
+                  radial-gradient(ellipse 50% 40% at 50% 100%, rgba(255,143,0,.04) 0%, transparent 60%); }
+    .bg-grid { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .3;
+      background-image: linear-gradient(rgba(198,40,40,.1) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(198,40,40,.1) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%); }
+    .page-wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+
+    /* ── Header ── */
+    header { display: flex; align-items: center; justify-content: space-between; padding: 28px 0 24px; border-bottom: 1px solid var(--border); margin-bottom: 48px; animation: fadeDown .6s ease both; }
+    .logo { display: flex; align-items: center; gap: 12px; }
+    .logo-icon { width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(135deg, #C62828, #8B0000); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 18px rgba(198,40,40,.40); }
+    .logo-icon svg { width: 26px; height: 26px; }
+    .logo-text strong { display: block; font-family: 'DM Serif Display', serif; font-size: 1.4rem; letter-spacing: -.5px; color: var(--ink); }
+    .logo-text span { font-size: .75rem; color: var(--ink-muted); letter-spacing: .5px; text-transform: uppercase; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .home-link { display: inline-flex; align-items: center; gap: 7px; background: #fff; border: 1px solid var(--border); color: var(--accent); font-size: .75rem; font-weight: 700; padding: 7px 13px; border-radius: 50px; letter-spacing: .2px; text-decoration: none; box-shadow: var(--shadow-sm); transition: transform .15s, border-color .15s; }
+    .home-link:hover { transform: translateY(-1px); border-color: rgba(198,40,40,.35); }
+    .home-link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .header-badge { background: linear-gradient(135deg, rgba(198,40,40,.1), rgba(233,30,99,.08)); border: 1px solid rgba(198,40,40,.25); color: #C62828; font-size: .75rem; font-weight: 600; padding: 6px 14px; border-radius: 50px; }
+
+    /* ── Hero ── */
+    .hero { text-align: center; margin-bottom: 52px; animation: fadeUp .7s .1s ease both; }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent); background: rgba(198,40,40,.07); border: 1px solid rgba(198,40,40,.18); padding: 6px 16px; border-radius: 50px; margin-bottom: 20px; }
+    .hero-eyebrow span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+    .hero h1 { font-family: 'DM Serif Display', serif; font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.1; letter-spacing: -1px; color: var(--ink); margin-bottom: 16px; }
+    .hero h1 em { font-style: italic; color: var(--accent); }
+    .hero p { max-width: 540px; margin: 0 auto; font-size: 1rem; line-height: 1.7; color: var(--ink-soft); }
+
+    /* ── Stats ── */
+    .stats-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 48px; animation: fadeUp .7s .2s ease both; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; box-shadow: var(--shadow-sm); transition: transform .2s, box-shadow .2s; }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .stat-num { font-family: 'DM Serif Display', serif; font-size: 1.9rem; color: var(--ink); letter-spacing: -1px; line-height: 1; }
+    .stat-num span { font-size: 1rem; color: var(--accent); }
+    .stat-label { font-size: .78rem; color: var(--ink-muted); margin-top: 4px; }
+
+    /* ── Layout ── */
+    .main-grid { display: grid; grid-template-columns: 1fr 400px; gap: 24px; align-items: start; }
+    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+
+    /* ── Card ── */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); overflow: hidden; }
+    .card-header { display: flex; align-items: center; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--border); background: linear-gradient(to right, rgba(198,40,40,.03), transparent); }
+    .card-header-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .card-header h2 { font-size: 1rem; font-weight: 600; color: var(--ink); }
+    .card-header p { font-size: .78rem; color: var(--ink-muted); }
+    .card-body { padding: 24px; }
+
+    /* ── Form ── */
+    .section-label { display: flex; align-items: center; gap: 8px; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-muted); margin-bottom: 14px; margin-top: 24px; }
+    .section-label:first-child { margin-top: 0; }
+    .section-label::before { content: ''; display: block; width: 14px; height: 2px; border-radius: 2px; }
+    .section-label.demo::before     { background: var(--accent); }
+    .section-label.cardio::before   { background: var(--accent-2); }
+    .section-label.metabolic::before{ background: var(--accent-3); }
+    .section-label.lifestyle::before{ background: #7B1FA2; }
+    .section-label.riskfac::before  { background: var(--accent-4); }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field-wrap label { display: block; font-size: .75rem; font-weight: 500; color: var(--ink-soft); margin-bottom: 5px; }
+    .field-wrap input, .field-wrap select { width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-family: 'JetBrains Mono', monospace; font-size: .82rem; color: var(--ink); background: var(--surface); transition: border-color .15s, box-shadow .15s; outline: none; -webkit-appearance: none; }
+    .field-wrap input:focus, .field-wrap select:focus { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(198,40,40,.12); }
+    .field-wrap select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238A6060' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; cursor: pointer; }
+
+    /* ── Button ── */
+    .btn-predict { width: 100%; margin-top: 24px; padding: 15px; background: linear-gradient(135deg, #C62828, #8B0000); border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: .95rem; font-weight: 600; color: #fff; cursor: pointer; box-shadow: 0 4px 20px rgba(198,40,40,.40); transition: transform .15s, box-shadow .15s, opacity .15s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(198,40,40,.50); }
+    .btn-predict:active { transform: translateY(0); }
+    .btn-predict.loading { opacity: .7; pointer-events: none; }
+    .spinner { width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: none; }
+    .btn-predict.loading .spinner { display: block; }
+    .btn-predict.loading .btn-text { display: none; }
+
+    /* ── Right panel ── */
+    .right-panel { display: flex; flex-direction: column; gap: 20px; }
+    .result-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); overflow: hidden; transition: all .4s ease; }
+    .result-card.hidden { opacity: 0; transform: translateY(12px); pointer-events: none; }
+    .result-card.visible { opacity: 1; transform: translateY(0); }
+    .result-banner { padding: 32px 24px; text-align: center; position: relative; overflow: hidden; }
+    .result-banner::before { content: ''; position: absolute; inset: 0; opacity: .12; background: radial-gradient(ellipse at center, currentColor 0%, transparent 70%); }
+    .result-label { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; opacity: .7; margin-bottom: 10px; }
+    .result-icon { font-size: 3rem; margin-bottom: 12px; }
+    .result-risk { font-family: 'DM Serif Display', serif; font-size: 2rem; letter-spacing: -.5px; line-height: 1; }
+    .result-prob { font-family: 'JetBrains Mono', monospace; font-size: .9rem; margin-top: 8px; opacity: .8; }
+    .prob-section { padding: 20px 24px; border-top: 1px solid var(--border); }
+    .prob-title { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-muted); margin-bottom: 16px; }
+    .prob-row { margin-bottom: 14px; }
+    .prob-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .prob-name { font-size: .82rem; font-weight: 500; color: var(--ink-soft); }
+    .prob-pct { font-family: 'JetBrains Mono', monospace; font-size: .82rem; font-weight: 600; }
+    .prob-track { height: 8px; border-radius: 50px; background: var(--border); overflow: hidden; }
+    .prob-fill { height: 100%; border-radius: 50px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+    .info-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); padding: 20px 24px; }
+    .info-title { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-muted); margin-bottom: 14px; }
+    .risk-legend { display: flex; flex-direction: column; gap: 10px; }
+    .legend-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--surface); }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .legend-text { font-size: .82rem; color: var(--ink-soft); }
+    .legend-text strong { color: var(--ink); }
+    .model-info { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: rgba(198,40,40,.05); border: 1px solid rgba(198,40,40,.12); border-radius: 10px; font-size: .77rem; color: var(--accent); font-weight: 500; margin: 0 20px 16px; }
+    .model-info code { font-family: 'JetBrains Mono', monospace; font-size: .72rem; background: rgba(198,40,40,.1); padding: 2px 7px; border-radius: 5px; }
+    .error-box { display: none; background: #FFF0F0; border: 1px solid #FFCDD2; border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 16px; margin-top: 16px; font-size: .82rem; color: #B71C1C; line-height: 1.5; }
+    .error-box.show { display: block; }
+    .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px); background: #1A0A0A; color: #fff; padding: 14px 24px; border-radius: 12px; font-size: .85rem; box-shadow: var(--shadow-lg); z-index: 100; transition: transform .3s ease; pointer-events: none; display: flex; align-items: center; gap: 10px; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .form-anim { animation: fadeUp .6s .3s ease both; }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-16px);}to{opacity:1;transform:translateY(0);} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);} }
+    @keyframes pulse    { 0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(1.4);} }
+    @keyframes spin     { to{transform:rotate(360deg);} }
+    @keyframes heartbeat { 0%,100%{transform:scale(1);}14%{transform:scale(1.2);}28%{transform:scale(1);}42%{transform:scale(1.15);}70%{transform:scale(1);} }
+    .heartbeat { animation: heartbeat 1.4s ease infinite; display: inline-block; }
+    @media (max-width:600px) { header{flex-direction:column;align-items:flex-start;gap:16px;} .header-actions{justify-content:flex-start;width:100%;} .stats-strip{grid-template-columns:1fr 1fr;} .field-grid{grid-template-columns:1fr;} .hero h1{font-size:2rem;} }
+  </style>
+</head>
+<body>
+  <div class="bg-mesh"></div>
+  <div class="bg-grid"></div>
+  <div class="page-wrap">
+
+    <!-- ── Header ── -->
+    <header>
+      <div class="logo">
+        <div class="logo-icon">
+          <!-- Heart SVG icon -->
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16 27S4 19.5 4 11.5C4 8 6.5 5 10 5c2 0 4 1 5.5 2.5L16 8l.5-.5C18 6 20 5 22 5c3.5 0 6 3 6 6.5C28 19.5 16 27 16 27z" fill="white" opacity="0.95"/>
+            <path d="M12 15h2l2-4 2 7 2-5h2" stroke="#C62828" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <strong>CardioAI</strong>
+          <span>Heart Risk Intelligence</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a class="home-link" href="{{ main_menu_url }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
+          Main Menu
+        </a>
+        <div class="header-badge">Universitas Gunadarma &nbsp;·&nbsp; Health Informatics 2026</div>
+      </div>
+    </header>
+
+    <!-- ── Hero ── -->
+    <div class="hero">
+      <div class="hero-eyebrow"><span></span> Clinical Decision Support System</div>
+      <h1>Predict Heart Attack<br><em>Risk with Precision</em></h1>
+      <p>Enter patient clinical parameters below. Our ensemble machine learning model analyses 25 cardiovascular biomarkers to assess heart attack risk — instantly and accurately.</p>
+    </div>
+
+    <!-- ── Stats strip ── -->
+    <div class="stats-strip">
+      <div class="stat-card"><div class="stat-num">8<span>.7K+</span></div><div class="stat-label">Training records</div></div>
+      <div class="stat-card"><div class="stat-num">25</div><div class="stat-label">Clinical features</div></div>
+      <div class="stat-card"><div class="stat-num" id="statAccuracy">—<span>%</span></div><div class="stat-label">Model accuracy</div></div>
+      <div class="stat-card"><div class="stat-num">2</div><div class="stat-label">Risk categories</div></div>
+    </div>
+
+    <!-- ── Main grid ── -->
+    <div class="main-grid">
+
+      <!-- ══ FORM (left) ══ -->
+      <div class="card form-anim">
+        <div class="card-header">
+          <div class="card-header-icon" style="background:rgba(198,40,40,.1);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          </div>
+          <div><h2>Patient Clinical Parameters</h2><p>All 25 features required — fill from the patient medical record</p></div>
+        </div>
+        <div class="card-body">
+          <form id="predForm">
+
+            <!-- ── Demographics & Geography ── -->
+            <div class="section-label demo">Demographics &amp; Geography</div>
+            <div class="field-grid">
+              <div class="field-wrap">
+                <label>Age (years)</label>
+                <input type="number" name="Age" value="55" step="1" min="1" max="120" required>
+              </div>
+              <div class="field-wrap">
+                <label>Sex</label>
+                <select name="Sex" required>
+                  {% for opt in cat_cols['Sex'] %}
+                  <option value="{{ opt }}" {% if opt == 'Male' %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field-wrap">
+                <label>Country</label>
+                <select name="Country" required>
+                  {% for opt in cat_cols['Country'] %}
+                  <option value="{{ opt }}" {% if opt == 'United States' %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field-wrap">
+                <label>Continent</label>
+                <select name="Continent" required>
+                  {% for opt in cat_cols['Continent'] %}
+                  <option value="{{ opt }}" {% if opt == 'North America' %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field-wrap">
+                <label>Hemisphere</label>
+                <select name="Hemisphere" required>
+                  {% for opt in cat_cols['Hemisphere'] %}
+                  <option value="{{ opt }}" {% if opt == 'Northern Hemisphere' %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <!-- ── Cardiovascular Vitals ── -->
+            <div class="section-label cardio">Cardiovascular Vitals</div>
+            <div class="field-grid">
+              <div class="field-wrap">
+                <label>Systolic Blood Pressure (mmHg)</label>
+                <input type="number" name="BP_Systolic" value="120" step="1" min="60" max="250" required>
+              </div>
+              <div class="field-wrap">
+                <label>Diastolic Blood Pressure (mmHg)</label>
+                <input type="number" name="BP_Diastolic" value="80" step="1" min="40" max="150" required>
+              </div>
+              <div class="field-wrap">
+                <label>Heart Rate (bpm)</label>
+                <input type="number" name="Heart Rate" value="75" step="1" min="30" max="200" required>
+              </div>
+              <div class="field-wrap">
+                <label>Cholesterol (mg/dL)</label>
+                <input type="number" name="Cholesterol" value="200" step="1" min="50" max="600" required>
+              </div>
+            </div>
+
+            <!-- ── Metabolic Profile ── -->
+            <div class="section-label metabolic">Metabolic Profile</div>
+            <div class="field-grid">
+              <div class="field-wrap">
+                <label>BMI (kg/m²)</label>
+                <input type="number" name="BMI" value="25.0" step="0.1" min="10" max="60" required>
+              </div>
+              <div class="field-wrap">
+                <label>Triglycerides (mg/dL)</label>
+                <input type="number" name="Triglycerides" value="150" step="1" min="30" max="1000" required>
+              </div>
+              <div class="field-wrap">
+                <label>Diabetes</label>
+                <select name="Diabetes" required>
+                  <option value="0" selected>No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- ── Lifestyle ── -->
+            <div class="section-label lifestyle">Lifestyle &amp; Habits</div>
+            <div class="field-grid">
+              <div class="field-wrap">
+                <label>Diet Quality</label>
+                <select name="Diet" required>
+                  {% for opt in cat_cols['Diet'] %}
+                  <option value="{{ opt }}" {% if opt == 'Average' %}selected{% endif %}>{{ opt }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="field-wrap">
+                <label>Exercise Hours / Week</label>
+                <input type="number" name="Exercise Hours Per Week" value="3.0" step="0.1" min="0" max="30" required>
+              </div>
+              <div class="field-wrap">
+                <label>Physical Activity Days / Week</label>
+                <input type="number" name="Physical Activity Days Per Week" value="3" step="1" min="0" max="7" required>
+              </div>
+              <div class="field-wrap">
+                <label>Sedentary Hours / Day</label>
+                <input type="number" name="Sedentary Hours Per Day" value="6.0" step="0.1" min="0" max="24" required>
+              </div>
+              <div class="field-wrap">
+                <label>Sleep Hours / Day</label>
+                <input type="number" name="Sleep Hours Per Day" value="7" step="0.5" min="2" max="14" required>
+              </div>
+              <div class="field-wrap">
+                <label>Alcohol Consumption</label>
+                <select name="Alcohol Consumption" required>
+                  <option value="0" selected>No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+              <div class="field-wrap">
+                <label>Smoking</label>
+                <select name="Smoking" required>
+                  <option value="0" selected>No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- ── Risk Factors ── -->
+            <div class="section-label riskfac">Risk Factors &amp; History</div>
+            <div class="field-grid">
+              <div class="field-wrap">
+                <label>Obesity</label>
+                <select name="Obesity" required>
+                  <option value="0" selected>No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+              <div class="field-wrap">
+                <label>Family History (Heart Disease)</label>
+                <select name="Family History" required>
+                  <option value="0" selected>No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+              <div class="field-wrap">
+                <label>Previous Heart Problems</label>
+                <select name="Previous Heart Problems" required>
+                  <option value="0" selected>No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+              <div class="field-wrap">
+                <label>Medication Use</label>
+                <select name="Medication Use" required>
+                  <option value="0" selected>No</option>
+                  <option value="1">Yes</option>
+                </select>
+              </div>
+              <div class="field-wrap">
+                <label>Stress Level (0 = Low, 10 = High)</label>
+                <input type="number" name="Stress Level" value="5" step="1" min="0" max="10" required>
+              </div>
+              <div class="field-wrap">
+                <label>Annual Income (USD)</label>
+                <input type="number" name="Income" value="60000" step="1000" min="0" required>
+              </div>
+            </div>
+
+            <div class="error-box" id="errorBox"></div>
+
+            <button type="submit" class="btn-predict" id="predictBtn">
+              <span class="btn-text">
+                <svg width="18" height="18" viewBox="0 0 32 32" fill="none" style="vertical-align:middle;margin-right:6px">
+                  <path d="M16 27S4 19.5 4 11.5C4 8 6.5 5 10 5c2 0 4 1 5.5 2.5L16 8l.5-.5C18 6 20 5 22 5c3.5 0 6 3 6 6.5C28 19.5 16 27 16 27z" fill="white" opacity="0.9"/>
+                </svg>
+                Analyse &amp; Predict Heart Risk
+              </span>
+              <div class="spinner"></div>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- ══ RIGHT PANEL ══ -->
+      <div class="right-panel">
+
+        <!-- Placeholder -->
+        <div class="card" id="placeholderCard" style="padding:36px 24px;text-align:center;">
+          <div style="font-size:3rem;margin-bottom:14px;" class="heartbeat">❤️</div>
+          <div style="font-size:.95rem;font-weight:600;color:var(--ink);margin-bottom:8px;">Awaiting Analysis</div>
+          <div style="font-size:.82rem;color:var(--ink-muted);line-height:1.6;">Complete the patient form and click <strong>Analyse &amp; Predict</strong> to see the cardiac risk assessment.</div>
+        </div>
+
+        <!-- Result card -->
+        <div class="result-card hidden" id="resultCard">
+          <div class="result-banner" id="resultBanner">
+            <div class="result-label">Cardiac Risk Assessment</div>
+            <div class="result-icon" id="resultIcon"></div>
+            <div class="result-risk" id="resultRisk">—</div>
+            <div class="result-prob" id="resultProb"></div>
+          </div>
+          <div class="prob-section">
+            <div class="prob-title">Probability Distribution</div>
+            <div id="probBars"></div>
+          </div>
+          <div class="model-info">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Powered by <code id="modelName">RandomForest</code>
+            &nbsp;·&nbsp; Accuracy: <code id="modelAcc">—</code>
+          </div>
+        </div>
+
+        <!-- Risk legend -->
+        <div class="info-card">
+          <div class="info-title">Risk Categories</div>
+          <div class="risk-legend">
+            <div class="legend-row">
+              <div class="legend-dot" style="background:#4CAF50"></div>
+              <div class="legend-text"><strong>No Risk</strong> — No significant heart attack risk indicators detected</div>
+            </div>
+            <div class="legend-row">
+              <div class="legend-dot" style="background:#C62828"></div>
+              <div class="legend-text"><strong>Heart Attack Risk</strong> — Significant cardiovascular risk factors present; clinical follow-up recommended</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="info-card" style="background:rgba(198,40,40,.04);border-color:rgba(198,40,40,.2);">
+          <div class="info-title" style="color:var(--accent);">⚠ Clinical Disclaimer</div>
+          <p style="font-size:.78rem;color:var(--ink-soft);line-height:1.65;">This tool is a <strong>clinical decision-support aid</strong> only. All predictions must be reviewed by a qualified cardiologist or medical professional before influencing any treatment decisions.</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C62828" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span id="toastMsg">Something went wrong</span>
+  </div>
+
+  <script>
+    const RISK_CONFIG = {
+      No_Risk:           { color:'#4CAF50', bg:'rgba(76,175,80,.12)',   icon:'✅', label:'No Risk'           },
+      Heart_Attack_Risk: { color:'#C62828', bg:'rgba(198,40,40,.12)',   icon:'❤️‍🔥', label:'Heart Attack Risk' },
+    };
+
+    // Load model accuracy into stats strip
+    fetch('{{ request.script_root }}/health').then(r => r.json()).then(d => {
+      if (d.accuracy) {
+        document.getElementById('statAccuracy').innerHTML =
+          Math.round(d.accuracy * 100) + '<span>%</span>';
+      }
+    }).catch(() => {});
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 4500);
+    }
+    function showError(msg) {
+      const b = document.getElementById('errorBox');
+      b.textContent = '⚠ ' + msg;
+      b.classList.add('show');
+      b.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    }
+    function clearError() {
+      const b = document.getElementById('errorBox');
+      b.classList.remove('show');
+      b.textContent = '';
+    }
+
+    document.getElementById('predForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError();
+      const btn = document.getElementById('predictBtn');
+      btn.classList.add('loading');
+
+      const payload = {};
+      new FormData(e.target).forEach((v, k) => {
+        const n = parseFloat(v);
+        payload[k] = isNaN(n) ? v : n;
+      });
+
+      console.log('[CardioAI] Sending', Object.keys(payload).length, 'features:', payload);
+
+      try {
+        const res  = await fetch('{{ request.script_root }}/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+          const msg = data.error || 'Server error ' + res.status;
+          showError(msg);
+          showToast(msg);
+          return;
+        }
+        renderResult(data);
+
+      } catch (err) {
+        const msg = 'Network error: ' + err.message;
+        showError(msg);
+        showToast(msg);
+      } finally {
+        btn.classList.remove('loading');
+      }
+    });
+
+    function renderResult(data) {
+      const key = data.prediction || 'No_Risk';
+      const cfg = RISK_CONFIG[key] || { color:'#888', bg:'rgba(136,136,136,.1)', icon:'❓', label: key.replace(/_/g,' ') };
+      const probs = data.probabilities || {};
+      const riskProb = probs['Heart_Attack_Risk'] || probs[key] || 0;
+
+      document.getElementById('placeholderCard').style.display = 'none';
+      const card = document.getElementById('resultCard');
+      card.classList.remove('hidden');
+      card.classList.add('visible');
+
+      const banner = document.getElementById('resultBanner');
+      banner.style.background = cfg.bg;
+      banner.style.color      = cfg.color;
+      document.getElementById('resultIcon').textContent = cfg.icon;
+      const riskEl = document.getElementById('resultRisk');
+      riskEl.textContent = cfg.label;
+      riskEl.style.color  = cfg.color;
+      document.getElementById('resultProb').textContent =
+        'Confidence: ' + Math.round((probs[key] || 0) * 100) + '%';
+
+      document.getElementById('modelName').textContent = data.model || 'RandomForest';
+      document.getElementById('modelAcc').textContent  =
+        data.accuracy ? Math.round(data.accuracy * 100) + '%' : '—';
+
+      // Update stats accuracy
+      if (data.accuracy) {
+        document.getElementById('statAccuracy').innerHTML =
+          Math.round(data.accuracy * 100) + '<span>%</span>';
+      }
+
+      const container = document.getElementById('probBars');
+      container.innerHTML = '';
+      Object.entries(probs)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([cls, prob]) => {
+          const pct = Math.round(prob * 100);
+          const c   = RISK_CONFIG[cls] || {};
+          const col = c.color || '#C62828';
+          const lbl = c.label || cls.replace(/_/g, ' ');
+          const div = document.createElement('div');
+          div.className = 'prob-row';
+          div.innerHTML = `
+            <div class="prob-top">
+              <span class="prob-name">${lbl}</span>
+              <span class="prob-pct" style="color:${col}">${pct}%</span>
+            </div>
+            <div class="prob-track">
+              <div class="prob-fill" style="width:0%;background:${col}" data-pct="${pct}"></div>
+            </div>`;
+          container.appendChild(div);
+        });
+
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.querySelectorAll('.prob-fill').forEach(b => { b.style.width = b.dataset.pct + '%'; });
+      }));
+
+      if (window.innerWidth < 900) {
+        card.scrollIntoView({ behavior:'smooth', block:'start' });
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DiabetesAI — Diabetes Risk Predictor</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink:       #0B1622;
+      --ink-soft:  #3D4F62;
+      --ink-muted: #7A8FA6;
+      --surface:   #F4F7FB;
+      --card:      #FFFFFF;
+      --border:    #DDE4EE;
+      --accent:    #FF6B35;
+      --accent-2:  #004E89;
+      --accent-3:  #F7931E;
+      --accent-4:  #C41E3A;
+      --accent-5:  #6A0572;
+      --risk-low:      #4CAF50;
+      --risk-moderate: #FFB800;
+      --risk-high:     #FF7043;
+      --risk-severe:   #FF5A5F;
+      --r: 16px;
+      --shadow-sm: 0 2px 8px rgba(11,22,34,.06);
+      --shadow-md: 0 8px 32px rgba(11,22,34,.10);
+      --shadow-lg: 0 24px 64px rgba(11,22,34,.14);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--ink); min-height: 100vh; overflow-x: hidden; }
+    .bg-mesh { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: radial-gradient(ellipse 80% 60% at 10% 0%, rgba(255,107,53,.07) 0%, transparent 60%), radial-gradient(ellipse 60% 50% at 95% 10%, rgba(0,78,137,.06) 0%, transparent 55%), radial-gradient(ellipse 50% 40% at 50% 100%, rgba(247,147,30,.05) 0%, transparent 60%); }
+    .bg-grid { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .35; background-image: linear-gradient(rgba(255,107,53,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(255,107,53,.08) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%); }
+    .page-wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px 80px; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 28px 0 24px; border-bottom: 1px solid var(--border); margin-bottom: 48px; animation: fadeDown .6s ease both; }
+    .logo { display: flex; align-items: center; gap: 12px; }
+    .logo-icon { width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, var(--accent), #C41E3A); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 16px rgba(255,107,53,.35); }
+    .logo-icon svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2; }
+    .logo-text { line-height: 1; }
+    .logo-text strong { display: block; font-family: 'DM Serif Display', serif; font-size: 1.35rem; letter-spacing: -.5px; color: var(--ink); }
+    .logo-text span { font-size: .75rem; color: var(--ink-muted); letter-spacing: .5px; text-transform: uppercase; }
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .home-link { display: inline-flex; align-items: center; gap: 7px; background: #fff; border: 1px solid var(--border); color: var(--accent); font-size: .75rem; font-weight: 700; padding: 7px 13px; border-radius: 50px; letter-spacing: .2px; text-decoration: none; box-shadow: var(--shadow-sm); transition: transform .15s, border-color .15s; }
+    .home-link:hover { transform: translateY(-1px); border-color: rgba(255,107,53,.35); }
+    .home-link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .header-badge { background: linear-gradient(135deg,rgba(255,107,53,.12),rgba(0,78,137,.12)); border: 1px solid rgba(255,107,53,.3); color: #C41E3A; font-size: .75rem; font-weight: 600; padding: 6px 14px; border-radius: 50px; letter-spacing: .3px; }
+    .hero { text-align: center; margin-bottom: 52px; animation: fadeUp .7s .1s ease both; }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent); background: rgba(255,107,53,.07); border: 1px solid rgba(255,107,53,.15); padding: 6px 16px; border-radius: 50px; margin-bottom: 20px; }
+    .hero-eyebrow span { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+    .hero h1 { font-family: 'DM Serif Display', serif; font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.1; letter-spacing: -1px; color: var(--ink); margin-bottom: 16px; }
+    .hero h1 em { font-style: italic; color: var(--accent); }
+    .hero p { max-width: 520px; margin: 0 auto; font-size: 1rem; line-height: 1.7; color: var(--ink-soft); }
+    .stats-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 48px; animation: fadeUp .7s .2s ease both; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 20px; box-shadow: var(--shadow-sm); transition: transform .2s, box-shadow .2s; }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .stat-num { font-family: 'DM Serif Display', serif; font-size: 1.9rem; color: var(--ink); letter-spacing: -1px; line-height: 1; }
+    .stat-num span { font-size: 1rem; color: var(--accent); }
+    .stat-label { font-size: .78rem; color: var(--ink-muted); margin-top: 4px; }
+    .main-grid { display: grid; grid-template-columns: 1fr 400px; gap: 24px; align-items: start; }
+    @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); overflow: hidden; }
+    .card-header { display: flex; align-items: center; gap: 12px; padding: 20px 24px; border-bottom: 1px solid var(--border); background: linear-gradient(to right, rgba(255,107,53,.03), transparent); }
+    .card-header-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .card-header h2 { font-size: 1rem; font-weight: 600; color: var(--ink); letter-spacing: -.2px; }
+    .card-header p { font-size: .78rem; color: var(--ink-muted); }
+    .card-body { padding: 24px; }
+    .section-label { display: flex; align-items: center; gap: 8px; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-muted); margin-bottom: 14px; margin-top: 24px; }
+    .section-label:first-child { margin-top: 0; }
+    .section-label::before { content: ''; display: block; width: 14px; height: 2px; border-radius: 2px; }
+    .section-label.demo::before     { background: var(--accent); }
+    .section-label.metabolic::before { background: var(--accent-3); }
+    .section-label.lifestyle::before { background: var(--accent-4); }
+    .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field-wrap label { display: block; font-size: .75rem; font-weight: 500; color: var(--ink-soft); margin-bottom: 5px; }
+    .field-wrap input { width: 100%; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: 10px; font-family: 'JetBrains Mono', monospace; font-size: .82rem; color: var(--ink); background: var(--surface); transition: border-color .15s, box-shadow .15s, background .15s; outline: none; }
+    .field-wrap input:focus { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 3px rgba(255,107,53,.12); }
+    .btn-predict { width: 100%; margin-top: 24px; padding: 15px; background: linear-gradient(135deg, var(--accent), #C41E3A); border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: .95rem; font-weight: 600; color: #fff; letter-spacing: .2px; cursor: pointer; box-shadow: 0 4px 20px rgba(255,107,53,.35); transition: transform .15s, box-shadow .15s, opacity .15s; display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .btn-predict:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,107,53,.45); }
+    .btn-predict:active { transform: translateY(0); }
+    .btn-predict.loading { opacity: .7; pointer-events: none; }
+    .spinner { width: 18px; height: 18px; border: 2.5px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: none; }
+    .btn-predict.loading .spinner { display: block; }
+    .btn-predict.loading .btn-text { display: none; }
+    .right-panel { display: flex; flex-direction: column; gap: 20px; }
+    .result-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); overflow: hidden; transition: all .4s ease; }
+    .result-card.hidden { opacity: 0; transform: translateY(12px); pointer-events: none; }
+    .result-card.visible { opacity: 1; transform: translateY(0); }
+    .result-banner { padding: 32px 24px; text-align: center; position: relative; overflow: hidden; }
+    .result-banner::before { content: ''; position: absolute; inset: 0; opacity: .12; background: radial-gradient(ellipse at center, currentColor 0%, transparent 70%); }
+    .result-label { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; opacity: .75; margin-bottom: 10px; }
+    .result-risk { font-family: 'DM Serif Display', serif; font-size: 2rem; letter-spacing: -.5px; line-height: 1; }
+    .result-icon { font-size: 2.8rem; margin-bottom: 12px; }
+    .prob-section { padding: 20px 24px; border-top: 1px solid var(--border); }
+    .prob-title { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-muted); margin-bottom: 16px; }
+    .prob-row { margin-bottom: 12px; }
+    .prob-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .prob-name { font-size: .8rem; font-weight: 500; color: var(--ink-soft); }
+    .prob-pct { font-family: 'JetBrains Mono', monospace; font-size: .8rem; font-weight: 500; }
+    .prob-track { height: 7px; border-radius: 50px; background: var(--border); overflow: hidden; }
+    .prob-fill { height: 100%; border-radius: 50px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+    .info-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--shadow-sm); padding: 20px 24px; }
+    .info-title { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--ink-muted); margin-bottom: 14px; }
+    .risk-legend { display: flex; flex-direction: column; gap: 8px; }
+    .legend-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; background: var(--surface); }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .legend-text { font-size: .8rem; color: var(--ink-soft); }
+    .legend-text strong { color: var(--ink); }
+    .model-info { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: rgba(255,107,53,.05); border: 1px solid rgba(255,107,53,.12); border-radius: 10px; font-size: .77rem; color: var(--accent); font-weight: 500; }
+    .model-info code { font-family: 'JetBrains Mono', monospace; font-size: .72rem; background: rgba(255,107,53,.1); padding: 2px 7px; border-radius: 5px; }
+    .error-box { display: none; background: #FFF0F0; border: 1px solid #FFB3B3; border-left: 4px solid var(--accent-4); border-radius: 10px; padding: 12px 16px; margin-top: 16px; font-size: .82rem; color: #C62828; line-height: 1.5; }
+    .error-box.show { display: block; }
+    .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(80px); background: #1A1A2E; color: #fff; padding: 14px 24px; border-radius: 12px; font-size: .85rem; box-shadow: var(--shadow-lg); z-index: 100; transition: transform .3s ease; pointer-events: none; display: flex; align-items: center; gap: 10px; }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-16px);}to{opacity:1;transform:translateY(0);} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);} }
+    @keyframes pulse    { 0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(1.4);} }
+    @keyframes spin     { to{transform:rotate(360deg);} }
+    .form-anim { animation: fadeUp .6s .3s ease both; }
+    @media (max-width:600px) { header{flex-direction:column;align-items:flex-start;gap:16px;} .header-actions{justify-content:flex-start;width:100%;} .stats-strip{grid-template-columns:1fr 1fr;} .field-grid{grid-template-columns:1fr;} .hero h1{font-size:2rem;} }
+  </style>
+</head>
+<body>
+  <div class="bg-mesh"></div>
+  <div class="bg-grid"></div>
+  <div class="page-wrap">
+
+    <header>
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="logo-text">
+          <strong>DiabetesAI</strong>
+          <span>Diabetes Risk Intelligence</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a class="home-link" href="{{ main_menu_url }}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
+          Main Menu
+        </a>
+        <div class="header-badge">Universitas Gunadarma &nbsp;·&nbsp; Health Informatics</div>
+      </div>
+    </header>
+
+    <div class="hero">
+      <div class="hero-eyebrow"><span></span> Clinical Decision Support System</div>
+      <h1>Predict Diabetes<br><em>Risk with Precision</em></h1>
+      <p>Enter patient clinical parameters below. Our machine learning model analyzes 8 key biomarkers — instantly and accurately.</p>
+    </div>
+
+    <div class="stats-strip">
+      <div class="stat-card"><div class="stat-num">768</div><div class="stat-label">Training records</div></div>
+      <div class="stat-card"><div class="stat-num">8</div><div class="stat-label">Clinical features</div></div>
+      <div class="stat-card"><div class="stat-num">77<span>%</span></div><div class="stat-label">Model accuracy</div></div>
+      <div class="stat-card"><div class="stat-num">2</div><div class="stat-label">Risk categories</div></div>
+    </div>
+
+    <div class="main-grid">
+
+      <!-- FORM (left) -->
+      <div class="card form-anim">
+        <div class="card-header">
+          <div class="card-header-icon" style="background:rgba(255,107,53,.1);">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF6B35" stroke-width="2" stroke-linecap="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+          </div>
+          <div><h2>Patient Clinical Parameters</h2><p>All 8 features required — fill from the patient medical record</p></div>
+        </div>
+        <div class="card-body">
+          <form id="predForm">
+
+            <div class="section-label demo">Demographics &amp; History</div>
+            <div class="field-grid">
+              <div class="field-wrap"><label>Pregnancies (count)</label><input type="number" name="Pregnancies" value="1" step="1" min="0" max="20" required></div>
+              <div class="field-wrap"><label>Age (years)</label><input type="number" name="Age" value="30" step="1" min="18" max="120" required></div>
+            </div>
+
+            <div class="section-label metabolic">Metabolic Panel</div>
+            <div class="field-grid">
+              <div class="field-wrap"><label>Glucose (mg/dl)</label><input type="number" name="Glucose" value="120" step="0.1" required></div>
+              <div class="field-wrap"><label>Blood Pressure (mm Hg)</label><input type="number" name="BloodPressure" value="70" step="0.1" required></div>
+              <div class="field-wrap"><label>Skin Thickness (mm)</label><input type="number" name="SkinThickness" value="20" step="0.1" required></div>
+              <div class="field-wrap"><label>Insulin (µU/ml)</label><input type="number" name="Insulin" value="80" step="0.1" required></div>
+              <div class="field-wrap"><label>BMI (kg/m²)</label><input type="number" name="BMI" value="32" step="0.1" required></div>
+            </div>
+
+            <div class="section-label lifestyle">Genetic &amp; Family History</div>
+            <div class="field-grid">
+              <div class="field-wrap"><label>Diabetes Pedigree Function</label><input type="number" name="DiabetesPedigreeFunction" value="0.5" step="0.01" min="0" required></div>
+            </div>
+
+            <div class="error-box" id="errorBox"></div>
+
+            <button type="submit" class="btn-predict" id="predictBtn">
+              <span class="btn-text">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:middle;margin-right:6px"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                Analyse &amp; Predict Risk
+              </span>
+              <div class="spinner"></div>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- RIGHT panel -->
+      <div class="right-panel">
+
+        <div class="card" id="placeholderCard" style="padding:32px 24px;text-align:center;">
+          <div style="font-size:2.8rem;margin-bottom:12px;">🩺</div>
+          <div style="font-size:.95rem;font-weight:600;color:var(--ink);margin-bottom:6px;">Awaiting Analysis</div>
+          <div style="font-size:.82rem;color:var(--ink-muted);line-height:1.6;">Complete the patient form and click <strong>Analyse &amp; Predict</strong> to see the diabetes risk assessment.</div>
+        </div>
+
+        <div class="result-card hidden" id="resultCard">
+          <div class="result-banner" id="resultBanner">
+            <div class="result-label">Risk Assessment</div>
+            <div class="result-icon" id="resultIcon"></div>
+            <div class="result-risk" id="resultRisk">—</div>
+          </div>
+          <div class="prob-section">
+            <div class="prob-title">Probability Distribution</div>
+            <div id="probBars"></div>
+          </div>
+          <div style="padding:0 20px 16px;">
+            <div class="model-info">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Powered by <code id="modelName">RandomForest</code>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-title">Risk Categories</div>
+          <div class="risk-legend">
+            <div class="legend-row"><div class="legend-dot" style="background:var(--risk-low)"></div><div class="legend-text"><strong>Low Risk</strong> — Probability < 50%</div></div>
+            <div class="legend-row"><div class="legend-dot" style="background:var(--risk-high)"></div><div class="legend-text"><strong>High Risk</strong> — Probability ≥ 50%</div></div>
+          </div>
+        </div>
+
+        <div class="info-card" style="background:rgba(196,30,58,.04);border-color:rgba(196,30,58,.2);">
+          <div class="info-title" style="color:var(--accent-4);">⚠ Clinical Disclaimer</div>
+          <p style="font-size:.78rem;color:var(--ink-soft);line-height:1.65;">This tool is a <strong>clinical decision-support aid</strong> only. All predictions must be reviewed by a qualified medical professional before influencing any treatment decisions.</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF5A5F" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span id="toastMsg">Something went wrong</span>
+  </div>
+
+  <script>
+    const RISK_CONFIG = {
+      Low_Risk:     { color:'#4CAF50', bg:'rgba(76,175,80,.12)',   icon:'🟢', label:'Low Risk'       },
+      Moderate_Risk:{ color:'#FFB800', bg:'rgba(255,184,0,.12)',   icon:'🟡', label:'Moderate Risk'  },
+      High_Risk:    { color:'#FF7043', bg:'rgba(255,112,67,.12)',  icon:'🟠', label:'High Risk'      },
+      Severe_Risk:  { color:'#FF5A5F', bg:'rgba(255,90,95,.12)',   icon:'🔴', label:'Severe Risk'    },
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 4000);
+    }
+    function showError(msg) {
+      const b = document.getElementById('errorBox');
+      b.textContent = '⚠ ' + msg;
+      b.classList.add('show');
+      b.scrollIntoView({ behavior:'smooth', block:'nearest' });
+    }
+    function clearError() {
+      const b = document.getElementById('errorBox');
+      b.classList.remove('show');
+      b.textContent = '';
+    }
+
+    document.getElementById('predForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearError();
+      const btn = document.getElementById('predictBtn');
+      btn.classList.add('loading');
+
+      const payload = {};
+      new FormData(e.target).forEach((v, k) => {
+        const n = parseFloat(v);
+        payload[k] = isNaN(n) ? v : n;
+      });
+
+      console.log('[DiabetesAI] Sending', Object.keys(payload).length, 'features');
+
+      try {
+        const resp = await fetch('{{ request.script_root }}/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!resp.ok) {
+          const err = await resp.json();
+          throw new Error(err.error || `HTTP ${resp.status}`);
+        }
+
+        const result = await resp.json();
+        console.log('[DiabetesAI] Response:', result);
+
+        // Show result
+        const cfg = RISK_CONFIG[result.risk_category];
+        const resultCard = document.getElementById('resultCard');
+        const resultBanner = document.getElementById('resultBanner');
+        const placeholder = document.getElementById('placeholderCard');
+
+        resultBanner.style.color = cfg.color;
+        resultBanner.style.backgroundColor = cfg.bg;
+        document.getElementById('resultIcon').textContent = cfg.icon;
+        document.getElementById('resultRisk').textContent = cfg.label;
+        document.getElementById('modelName').textContent = result.model_info.name;
+
+        // Probability bars
+        const probBars = document.getElementById('probBars');
+        probBars.innerHTML = `
+          <div class="prob-row">
+            <div class="prob-top">
+              <div class="prob-name">Non-Diabetic</div>
+              <div class="prob-pct">${(result.probability_non_diabetic * 100).toFixed(1)}%</div>
+            </div>
+            <div class="prob-track">
+              <div class="prob-fill" style="width:${result.probability_non_diabetic * 100}%;background:var(--risk-low);"></div>
+            </div>
+          </div>
+          <div class="prob-row">
+            <div class="prob-top">
+              <div class="prob-name">Diabetic</div>
+              <div class="prob-pct">${(result.probability_diabetic * 100).toFixed(1)}%</div>
+            </div>
+            <div class="prob-track">
+              <div class="prob-fill" style="width:${result.probability_diabetic * 100}%;background:var(--risk-high);"></div>
+            </div>
+          </div>
+        `;
+
+        placeholder.classList.add('hidden');
+        resultCard.classList.remove('hidden');
+        setTimeout(() => {
+          resultCard.classList.add('visible');
+          resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 50);
+
+        showToast('✅ Prediction complete!');
+
+      } catch (err) {
+        console.error('[DiabetesAI Error]', err);
+        showError(err.message);
+      } finally {
+        btn.classList.remove('loading');
+      }
+    });
+  </script>
+</body>
+</html>
